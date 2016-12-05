@@ -98,3 +98,39 @@ numpy==1.11.2
     - `get_packages 'numpy<1.10'` => `numpy@1.9.3`
     - `get_pacakges -r requirements_project.txt` => all the packages in the requirements file
 - `write_requirements {output_filename} {package_name}@{package_version}` - Write package info to file. E.g. `write_requirements /opt/project/requirements_project.txt numpy@1.11.2`
+
+# Advanced Use Script
+
+```bash
+#!/usr/bin/env bash
+
+set -eu
+
+if [ "$(id -u)" == "0" ]; then
+  apt-get update
+  apt-get install -y ca-certificates wget --no-install-recommends
+  pip install pip==9.0.1
+  #This script works specifically with this version, no idea if it's forwards compatible
+  groupadd user -g ${GROUP_ID} -o && \
+  useradd -u ${USER_ID} -o --create-home --home-dir /home/user -g user user && \
+  exec gosu user "$0" "${@}"
+fi
+
+source ${VIP_VSI_DIR}/linux/update_python_requirements.bsh
+
+#Thanks cffi for this :(
+if ! command -v x86_64-linux-gnu-gcc > /dev/null; then
+  cp /bin/true /tmp/x86_64-linux-gnu-gcc
+  export PATH="${PATH}:/tmp"
+fi
+
+#comma separated list of binary only packages
+PIP_BINARY_ONLY="entrypoints,bash_kernel"
+
+files2=(common flower uwsgi nginx notebook_1_2)
+files3=(notebook_1_3 notebook_2)
+
+cd "${VIP_PROJECT_DIR}/docker"
+
+update_python_requirements
+```
